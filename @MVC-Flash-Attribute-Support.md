@@ -1,4 +1,3 @@
-
 ## Option 1: @FlashAttributes
 
 **Description:**
@@ -7,22 +6,23 @@ Attributes present in the model that match the @FlashAttributes annotation are a
 
 **Example:**
 
-	@Controller
-	@FlashAttributes("successMessage")
-	public class MessageController {
+```java
+@Controller
+@FlashAttributes("successMessage")
+public class MessageController {
 
-		@RequestMapping(value = "/messages", method = RequestMethod.POST)
-		public String sendMessage(TestBean testBean, BindingResult result, Model model) {
-			if (result.hasErrors()) {
-				return "messages/new";
-			}
-			else {
-				model.addAttribute("id", "1").addAttribute("name", "value").addAttribute("successMessage", "yay!");
-				return "redirect:/messages/{id}";
-			}
+	@RequestMapping(value = "/messages", method = RequestMethod.POST)
+	public String sendMessage(TestBean testBean, BindingResult result, Model model) {
+		if (result.hasErrors()) {
+			return "messages/new";
+		}
+		else {
+			model.addAttribute("id", "1").addAttribute("name", "value").addAttribute("successMessage", "yay!");
+			return "redirect:/messages/{id}";
 		}
 	}
-
+}
+```
 
 **Advantages:**
 
@@ -45,20 +45,22 @@ ResponseContext method argument provides convenience methods for selecting betwe
 
 **Example:**
 
-	@Controller
-	public class MessageController {
+```java
+@Controller
+public class MessageController {
 
-		@RequestMapping(value = "/messages", method = RequestMethod.POST)
-		public void sendMessage(TestBean testBean, BindingResult result, ResponseContext responseContext) {
-			if (result.hasErrors()) {
-				responseContext.view("messages/new");
-			}
-			else {
-				responseContext.redirect("redirect:/messages/{id}").uriVariable("id", "1").queryParam("name", "value")
-						.flashAttribute("successMessage", "yay!");
-			}
+	@RequestMapping(value = "/messages", method = RequestMethod.POST)
+	public void sendMessage(TestBean testBean, BindingResult result, ResponseContext responseContext) {
+		if (result.hasErrors()) {
+			responseContext.view("messages/new");
+		}
+		else {
+			responseContext.redirect("redirect:/messages/{id}").uriVariable("id", "1").queryParam("name", "value")
+					.flashAttribute("successMessage", "yay!");
 		}
 	}
+}
+```
 
 **Advantages:**
 
@@ -80,20 +82,22 @@ The method sets up and returns ResponseInstruction selecting between a view for 
 
 **Example:**
 
-    @Controller
-    public class MessageController {
+```java
+@Controller
+public class MessageController {
 
-		@RequestMapping(value = "/messages", method = RequestMethod.POST)
-		public ResponseInstruction sendMessage(TestBean testBean, BindingResult result) {
-			if (result.hasErrors()) {
-				return new ViewInstruction("messages/new");
-			}
-			else {
-				return new RedirectInstruction("redirect:/messages/{id}").uriVariable("id", "1")
-						.queryParam("name", "value").flashAttribute("successMessage", "yay!");
-			}
+	@RequestMapping(value = "/messages", method = RequestMethod.POST)
+	public ResponseInstruction sendMessage(TestBean testBean, BindingResult result) {
+		if (result.hasErrors()) {
+			return new ViewInstruction("messages/new");
+		}
+		else {
+			return new RedirectInstruction("redirect:/messages/{id}").uriVariable("id", "1")
+					.queryParam("name", "value").flashAttribute("successMessage", "yay!");
 		}
 	}
+}
+```
 
 **Advantages:**
 
@@ -113,21 +117,23 @@ Controller method declares a RedirectModel method argument. This model is used *
 
 **Example:**
 
-	@Controller
-	public class MessageController {
+```java
+@Controller
+public class MessageController {
 
-		@RequestMapping(value = "/messages", method = RequestMethod.POST)
-		public String sendMessage(TestBean testBean, BindingResult result, RedirectModel redirectModel) {
-			if (result.hasErrors()) {
-				return "messages/new";
-			}
-			else {
-				redirectModel.addAttribute("id", "1").addAttribute("name", "value")
-						.addFlashAttribute("successMessage", "yay!");
-				return "redirect:/messages/{id}";
-			}
+	@RequestMapping(value = "/messages", method = RequestMethod.POST)
+	public String sendMessage(TestBean testBean, BindingResult result, RedirectModel redirectModel) {
+		if (result.hasErrors()) {
+			return "messages/new";
+		}
+		else {
+			redirectModel.addAttribute("id", "1").addAttribute("name", "value")
+					.addFlashAttribute("successMessage", "yay!");
+			return "redirect:/messages/{id}";
 		}
 	}
+}
+```
     
 **Advantages:**
 
