@@ -2,7 +2,7 @@
 
 **Description:**
 
-Attributes present in the model that match the @FlashAttributes annotation are automatically saved in flash storage **only if** the controller redirects. 
+Attributes present in the model that match the `@FlashAttributes` annotation are added to flash storage if the controller redirects. 
 
 **Example:**
 
@@ -26,22 +26,22 @@ public class MessageController {
 
 **Advantages:**
 
-+ Consistent with @SessionAttributes
++ There is only one interface for adding attributes of any kind
++ Consistent with `@SessionAttributes`
 + Does not require additional method arguments
 + Syncs the model transparently
 
 **Things to Consider:**
 
-+ While @SessionAttributes targets command objects applicable to several methods, @FlashAttributes targets redirect-specific data and may be unique to a method. Hence a type-level annotation may be an assortment of attribute names each applicable to a different redirect.
-+ Flash attributes are added conditionally (e.g. success message on redirect after post); you are likely to reference them twice -- in the annotation and in the controller method.
-+ What is the meaning of @FlashAttributes when one controller redirects to another? Should the recipient controller list the flash attributes it expects? In which case it would not be clear what it accepts vs what it stores, unless the annotation makes it explicit.
-
++ `@FlashAttributes` may contain a mix of attributes applicable to different redirect scenarios
++ A degree of duplication if you need to add a flash attribute and then list it
++ It's not obvious if `@FlashAttributes` means attributes to store or to retrieve? Since `@FlashAttributes` lists attributes for different redirect scenarios, using the same list to retrieve can become confusing
 
 ## Option 2: ResponseContext Method Argument
 
 **Description:**
 
-ResponseContext method argument provides convenience methods for selecting between a view for rendering vs a view for redirecting. On a redirect we start with an empty model and distinguish among URI variables, query params, and flash attributes. For rendering we use the implicit model and expect a view name.
+A `ResponseContext` method argument provides convenience methods for selecting a view to render and to redirect. Note that for a redirect the implicit model is ignored allowing precise control over the attributes used.
 
 **Example:**
 
@@ -64,21 +64,21 @@ public class MessageController {
 
 **Advantages:**
 
-+ Flash attributes are specified once and in the place they are needed.
-+ Addresses a long standing, related concern to provide better control over the model when redirecting (SPR-1068, SPR-1294, SPR-6796)
++ Flash attributes can be specified just once (if not already present in the model)
++ Precise control over the model on a redirect (SPR-1068, SPR-1294, SPR-6796)
 
 **Things to Consider:**
 
-+ Use of ResponseContext assumes a void return value, which prevents the use of pluggable HandlerMethodReturnValueHandlers or custom ModelAndViewResolvers. Hence there is no way of customizing the response handling.
-+ If the user does return a value (by mistake) we can only flag that as an error at runtime. Even then some ambiguity remains - i.e. what is the meaning of combining a ResponseContext argument with annotations like @ResponseStatus, @ModelAttribute, @ResponseBody.
-+ How does one return a RedirectView or a RedirectView sub-type?
-+ No control over what flash attributes a controller method accepts.
++ A method must return void and that can only be verified (and flagged as an error) at runtime
++ Prevents customizing response handling (`HandlerMethodReturnValueHandler`, `ModelAndViewResolver`)
++ A degree of duplication when attributes (uri vars, query param, flash attrs) are already in the model
++ No clean way of returning a RedirectView or a RedirectView sub-type
 
 ## Option 3: ResponseInstruction Return Value
 
 **Description:**
 
-The method sets up and returns ResponseInstruction selecting between a view for rendering vs redirecting. Similar to a ResponseContext method argument but using a return value instead.
+A `ResponseInstruction` return value is used to select a view to render or to redirect. This is similar to the `ResponseContext` method argument option but using a return value.
 
 **Example:**
 
@@ -105,15 +105,15 @@ public class MessageController {
 
 **Things to Consider:**
 
-+ Slightly more verbose than returning a String view name
-+ How does one return a RedirectView or a RedirectView sub-type?
-+ No control over what flash attributes a controller method accepts.
++ More verbose than returning a String view name
++ It becomes necessary to use `new ViewInstruction("messages/new")` without benefit
++ No clean way of returning a RedirectView or a RedirectView sub-type
 
 ## Option 4: RedirectModel Method Argument
 
 **Description:**
 
-Controller method declares a RedirectModel method argument. This model is used **only if** the controller decides to redirect. Initially the RedirectModel is empty. However, it wraps the implicit model making it easy to copy attributes by name. Attributes stored in the RedirectModel are immediately formatted as strings (via DataBinder) in preparation for inclusion in the URL.  
+Controller method declares a `RedirectModel` method argument, which @MVC uses instead of the implicit model if the controller redirects. Initially the redirect model is empty allowing precise control over the attributes used.  
 
 **Example:**
 
@@ -137,12 +137,49 @@ public class MessageController {
     
 **Advantages:**
 
-+ Flash attributes are specified once and in the place they are needed.
-+ Addresses a long standing, related concern to provide precise control over the model when redirecting (SPR-1068, SPR-1294, SPR-6796)
-+ Makes it easy to copy attributes from the implicit model
-+ Formats attributes as Strings using @MVC registered type conversion
++ Flash attributes can be specified just once (if not already present in the model)
++ Precise control over the model on a redirect (SPR-1068, SPR-1294, SPR-6796)
 
 **Things to Consider:**
 
-+ Using the implicit model on a redirect is less than ideal but does that justify the need for a different kind of model?
-+ No control over what flash attributes a controller method accepts.
++ Although RedirectModel is a Model, flash attributes aren't treated as other model attributes.
++ Having a different kind of model for what is a rendering concern seems backwards.
++ A degree of duplication for attribute that are already in the model
+
+## Option 5: @RedirectAttributes
+
+**Description:**
+
+`@RedirectAttributes` annotation lists attributes to be used if the controller method redirects.
+
+**Example:**
+
+```java
+@Controller
+public class MessageController {
+
+	@RequestMapping(value = "/messages", method = RequestMethod.POST)
+    @RedirectAttributes(value = {"id", "name"}, flash = "successMessage")
+	public String sendMessage(TestBean testBean, BindingResult result, Model model) {
+		if (result.hasErrors()) {
+			return "messages/new";
+		}
+		else {
+			model.addAttribute("id", "1").addAttribute("name", "value").addAttribute("successMessage", "yay!");
+			return "redirect:/messages/{id}";
+		}
+	}
+}
+```
+    
+**Advantages:**
+
++ There is only one interface for adding attributes of any kind
++ Does not require additional method arguments
++ Precise control over the model on a redirect (SPR-1068, SPR-1294, SPR-6796)
++ Syncs the model transparently
+
+**Things to Consider:**
+
++ A degree of duplication if you need to add a flash attribute and then list it.
+
